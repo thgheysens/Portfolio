@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Relevé de notes - Théo Gheysens</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .releve-entete {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+      color: var(--text-light);
+      font-size: 0.9rem;
+    }
+
+    .resume {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .unite summary {
+      list-style: none;
+    }
+
+    .unite summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .unite .bandeau {
+      padding: 0.6rem 1rem;
+      gap: 0.75rem;
+    }
+
+    .unite .titre-unite {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .unite .bandeau h3 {
+      font-size: 0.95rem;
+      margin-bottom: 0;
+    }
+
+    .unite .type {
+      font-size: 0.8rem;
+    }
+
+    .unite .heures,
+    .unite .note {
+      padding: 0.15rem 0.6rem;
+      font-size: 0.8rem;
+    }
+
+    .fleche {
+      flex-shrink: 0;
+      width: 0;
+      height: 0;
+      border-top: 5px solid transparent;
+      border-bottom: 5px solid transparent;
+      border-left: 7px solid var(--text-light);
+      transition: var(--transition);
+    }
+
+    .unite[open] .fleche {
+      transform: rotate(90deg);
+    }
+
+    .unite .contenu {
+      overflow-x: auto;
+    }
+
+    .unite[open] .contenu {
+      display: block;
+    }
+
+    .note {
+      background: var(--bg-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 0.3rem 0.75rem;
+      border-radius: 20px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      min-width: 64px;
+      text-align: center;
+    }
+
+    .table-cours {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 1rem;
+      font-size: 0.9rem;
+    }
+
+    .table-cours th {
+      text-align: left;
+      font-weight: 600;
+      color: var(--text-light);
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      padding: 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .table-cours td {
+      padding: 0.6rem 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .table-cours .chiffre {
+      text-align: right;
+      white-space: nowrap;
+      width: 90px;
+    }
+
+    .table-cours .quadri {
+      text-align: center;
+      width: 50px;
+    }
+
+    .table-cours .part {
+      width: 130px;
+    }
+
+    .table-cours .cours td {
+      font-weight: 600;
+    }
+
+    .table-cours .sous-cours td {
+      color: var(--text-light);
+    }
+
+    .table-cours .sous-cours td:first-child {
+      padding-left: 1.75rem;
+    }
+
+    .vide {
+      color: var(--text-light);
+      font-style: italic;
+      margin-top: 1rem;
+      font-size: 0.9rem;
+    }
+
+    .total {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.6rem 1rem;
+      font-weight: 700;
+    }
+
+    @media (max-width: 600px) {
+      .releve-entete {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .unite .titre-unite {
+        flex-wrap: wrap;
+        row-gap: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <section class="section">
+    <div class="container">
+      <h2 class="titre">Relevé de notes</h2>
+
+      <div class="releve-entete">
+        <span id="annee"></span>
+        <div class="resume" id="resume"></div>
+      </div>
+
+      <div id="unites"></div>
+    </div>
+  </section>
+
+  <footer>
+    <p>&copy; 2026 Théo Gheysens</p>
+  </footer>
+
+  <script>
+    // Notes sur 20. "poids" en pourcentage de l'unité, ou du cours parent pour un sous-cours.
+    // "quadri" : 1 ou 2. Laisser note: null tant que la note n'est pas connue.
+    // "sur" : à ajouter si la note n'est pas sur 20 (ex. note: 9, sur: 10).
+    var releve = {
+      annee: "PAE 2026-2027",
+      unites: [
+        { code: "2baac20", nom: "Analyse du Cycle de Vie", credits: 3, cours: [
+          { nom: "Analyse du Cycle de Vie", poids: 100, quadri: 2, note: null }
+        ] },
+        { code: "2bael20", nom: "Electricité", credits: 5, cours: [
+          { nom: "Electromagnétisme", poids: 50, quadri: 1, note: null },
+          { nom: "Circuits", poids: 50, quadri: 2, note: null }
+        ] },
+        { code: "2baom20", nom: "Outils mathématiques", credits: 5, cours: [
+          { nom: "Transformée de Laplace", poids: 25, quadri: 1, note: null },
+          { nom: "Matrices", poids: 25, quadri: 1, note: null },
+          { nom: "Probabilités", poids: 50, quadri: 2, note: null }
+        ] },
+        { code: "3baep30", nom: "Entrepreneuriat", credits: 3, cours: [
+          { nom: "Entrepreneuriat", poids: 100, quadri: 2, note: null }
+        ] },
+        { code: "3bala30", nom: "Stem English 2", credits: 2, cours: [
+          { nom: "Examen oral", poids: 100, quadri: 2, note: null }
+        ] },
+        { code: "3beal30", nom: "Electronic design", credits: 5, cours: [
+          { nom: "Examen théorique", poids: 50, quadri: 1, note: null },
+          { nom: "Examen de laboratoire", poids: 25, quadri: 1, note: null },
+          { nom: "Rapports de laboratoire", poids: 25, quadri: 1, sous: [
+            { nom: "Rapport 1 (simulation)", poids: 50, quadri: 1, note: 9, sur: 10 },
+            { nom: "Rapport 2", poids: 50, quadri: 1, note: null }
+          ]}
+        ] },
+        { code: "3bect30", nom: "Control Theory and applications", credits: 3, cours: [
+          { nom: "Control Theory and applications", poids: 100, quadri: 2, note: null }
+        ] },
+        { code: "3beee30", nom: "Embedded systems and IoT", credits: 4, cours: [
+          { nom: "Embedded systems and IoT", poids: 100, quadri: 2, note: null }
+        ] },
+        { code: "3been30", nom: "Microcontroller and logic design", credits: 6, cours: [
+          { nom: "Programmation C", poids: 20, quadri: 1, note: null },
+          { nom: "Electronique numérique", poids: 80, quadri: 1, sous: [
+            { nom: "Logic Design", poids: 20, quadri: 1, note: 18.5 },
+            { nom: "Laboratoire d'électronique numérique", poids: 36, quadri: 1, note: null },
+            { nom: "Examen théorique", poids: 44, quadri: 1, note: null }
+          ]}
+        ] },
+        { code: "3befe30", nom: "Fundamentals of electrical engineering", credits: 3, cours: [
+          { nom: "Fundamentals of electrical engineering", poids: 100, quadri: 2, note: null }
+        ] },
+        { code: "3bepe30", nom: "PCB design", credits: 5, cours: [
+          { nom: "Examen final", poids: 60, quadri: 2, note: null },
+          { nom: "Mesures", poids: 40, quadri: 1, sous: [
+            { nom: "Laboratoire", poids: 50, quadri: 1, note: 9, sur: 10 },
+            { nom: "Examen théorique de mesures", poids: 50, quadri: 1, note: null }
+          ]}
+        ] },
+        { code: "3bess30", nom: "Signals, systems and telecommunications", credits: 5, cours: [
+          { nom: "Signals and systems", poids: 60, quadri: 1, note: null },
+          { nom: "Telecommunications", poids: 40, quadri: 2, note: null }
+        ] }
+      ]
+    };
+
+    // Note donnée directement, sinon moyenne pondérée des éléments enfants (si tous sont notés).
+    function calculerNote(element, enfants) {
+      if (element.note != null) return element.note * 20 / (element.sur || 20);
+      if (!enfants || enfants.length === 0) return null;
+      var somme = 0, poids = 0;
+      for (var i = 0; i < enfants.length; i++) {
+        var n = calculerNote(enfants[i], enfants[i].sous);
+        if (n == null) return null;
+        var p = enfants[i].poids != null ? enfants[i].poids : 1;
+        somme += n * p;
+        poids += p;
+      }
+      return poids ? somme / poids : null;
+    }
+
+    function formaterNote(n, sur) {
+      return n == null ? "—" : (Math.round(n * 100) / 100).toString().replace(".", ",") + " / " + (sur || 20);
+    }
+
+    function formaterPoids(p) {
+      return p == null ? "" : p + " %";
+    }
+
+    function echapper(texte) {
+      var div = document.createElement("div");
+      div.textContent = texte;
+      return div.innerHTML;
+    }
+
+    function formaterPourcent(p) {
+      return (Math.round(p * 100) / 100).toString().replace(".", ",") + " %";
+    }
+
+    // Part de la note finale de l'unité : obtenu / maximum, en %.
+    function formaterPart(c, poidsUnite) {
+      var n = calculerNote(c, c.sous);
+      var obtenu = n == null ? "—" : formaterPourcent(n / 20 * poidsUnite);
+      return obtenu + " / " + formaterPourcent(poidsUnite);
+    }
+
+    function ligneCours(c, classe, poidsUnite) {
+      return '<tr class="' + classe + '">' +
+        '<td>' + echapper(c.nom) + '</td>' +
+        '<td class="quadri">' + (c.quadri === 1 ? "Q1" : "") + '</td>' +
+        '<td class="quadri">' + (c.quadri === 2 ? "Q2" : "") + '</td>' +
+        '<td class="chiffre">' + formaterPoids(c.poids) + '</td>' +
+        '<td class="chiffre">' + (c.note != null ? formaterNote(c.note, c.sur) : formaterNote(calculerNote(c, c.sous))) + '</td>' +
+        '<td class="chiffre part">' + formaterPart(c, poidsUnite) + '</td>' +
+        '</tr>';
+    }
+
+    function afficher() {
+      document.getElementById("annee").textContent = releve.annee;
+
+      var html = "";
+      var totalCredits = 0, creditsNotes = 0, sommePonderee = 0;
+
+      releve.unites.forEach(function(u) {
+        var noteUnite = calculerNote(u, u.cours);
+        totalCredits += u.credits;
+        if (noteUnite != null) {
+          creditsNotes += u.credits;
+          sommePonderee += noteUnite * u.credits;
+        }
+
+        var detail;
+        if (u.cours.length === 0) {
+          detail = '<p class="vide">Détail des cours à venir.</p>';
+        } else {
+          detail = '<table class="table-cours"><thead><tr>' +
+            '<th>Cours</th><th class="quadri">Q1</th><th class="quadri">Q2</th><th class="chiffre">Poids</th><th class="chiffre">Note</th><th class="chiffre part">Part unité</th>' +
+            '</tr></thead><tbody>';
+          u.cours.forEach(function(c) {
+            detail += ligneCours(c, "cours", c.poids);
+            (c.sous || []).forEach(function(s) {
+              detail += ligneCours(s, "sous-cours", c.poids * s.poids / 100);
+            });
+          });
+          detail += '</tbody></table>';
+        }
+
+        html += '<details class="activite unite">' +
+          '<summary class="bandeau">' +
+            '<span class="fleche"></span>' +
+            '<div class="titre-unite"><h3>' + echapper(u.nom) + '</h3><span class="type">' + echapper(u.code) + '</span></div>' +
+            '<div class="meta">' +
+              '<span class="heures">' + u.credits + ' ECTS</span>' +
+              '<span class="note">' + formaterNote(noteUnite) + '</span>' +
+            '</div>' +
+          '</summary>' +
+          '<div class="contenu">' + detail + '</div>' +
+        '</details>';
+      });
+
+      html += '<div class="activite total"><span>Total</span><span>' + totalCredits + ' ECTS</span></div>';
+      document.getElementById("unites").innerHTML = html;
+
+      var moyenne = creditsNotes ? sommePonderee / creditsNotes : null;
+      document.getElementById("resume").innerHTML =
+        '<span class="heures">' + totalCredits + ' ECTS</span>' +
+        '<span class="note">Moyenne : ' + formaterNote(moyenne) + '</span>';
+    }
+
+    afficher();
+  </script>
+</body>
+</html>
