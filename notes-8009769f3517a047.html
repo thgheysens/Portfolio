@@ -293,6 +293,23 @@
       return obtenu + " / " + formaterPourcent(poidsUnite);
     }
 
+    // Avancement de l'unité : % obtenus sur les % déjà présentés (éléments notés uniquement).
+    function avancement(enfants, part) {
+      var r = { obtenu: 0, presente: 0 };
+      (enfants || []).forEach(function(e) {
+        var p = part * (e.poids != null ? e.poids : 0) / 100;
+        if (e.note != null) {
+          r.obtenu += e.note / (e.sur || 20) * p;
+          r.presente += p;
+        } else if (e.sous) {
+          var s = avancement(e.sous, p);
+          r.obtenu += s.obtenu;
+          r.presente += s.presente;
+        }
+      });
+      return r;
+    }
+
     function ligneCours(c, classe, poidsUnite) {
       return '<tr class="' + classe + '">' +
         '<td>' + echapper(c.nom) + '</td>' +
@@ -334,11 +351,18 @@
           detail += '</tbody></table>';
         }
 
+        var av = avancement(u.cours, 100);
+        var pastilleAvancement = av.presente > 0
+          ? '<span class="heures" title="% obtenus sur les % déjà présentés">' +
+              formaterPourcent(av.obtenu) + ' / ' + formaterPourcent(av.presente) + '</span>'
+          : '';
+
         html += '<details class="activite unite">' +
           '<summary class="bandeau">' +
             '<span class="fleche"></span>' +
             '<div class="titre-unite"><h3>' + echapper(u.nom) + '</h3><span class="type">' + echapper(u.code) + '</span></div>' +
             '<div class="meta">' +
+              pastilleAvancement +
               '<span class="heures">' + u.credits + ' ECTS</span>' +
               '<span class="note">' + formaterNote(noteUnite) + '</span>' +
             '</div>' +
